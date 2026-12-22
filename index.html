@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex"><title>TV</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><div id="p"></div>
+<script>
+// A bare YouTube player. YouTube refuses to play inside a page opened from a file (error 153), so the game shows this page instead.
+// It holds nothing personal: the only thing it is told is the id of the video, and nothing is stored.
+'use strict';
+const id=(new URLSearchParams(location.search).get('v')||'').match(/^[\w-]{11}$/)?.[0],say=m=>parent!==window&&parent.postMessage({tv254:1,...m},'*');
+let y=null,ready=false;
+function onYouTubeIframeAPIReady(){
+ y=new YT.Player('p',{width:'100%',height:'100%',videoId:id,host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0,autoplay:1,origin:location.origin},events:{
+  onReady(){ready=true;say({e:'ready'});y.playVideo()},onStateChange(x){say({e:'state',v:x.data});tick()},onError(x){say({e:'error',v:x.data})},onAutoplayBlocked(){say({e:'blocked'})}}});
+}
+function tick(){if(ready)say({e:'time',t:y.getCurrentTime()||0,d:y.getDuration()||0})}
+addEventListener('message',m=>{
+ if(m.source!==parent||!ready||!m.data||m.data.tv254!==1)return;const {c,v}=m.data;
+ if(c==='play')y.playVideo();else if(c==='pause')y.pauseVideo();else if(c==='stop')y.stopVideo();
+ else if(c==='seek'&&isFinite(v))y.seekTo(Math.max(0,+v),true);else if(c==='vol'&&isFinite(v)){y.unMute();y.setVolume(Math.max(0,Math.min(100,+v)))}
+ tick();
+});
+if(id){setInterval(tick,500);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>say({e:'error',v:1});document.head.appendChild(s)}
+</script></body></html>
